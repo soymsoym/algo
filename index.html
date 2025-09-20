@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en-us">
+    <title>Поиск учеников Algoritmika</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+        
+        .search-container {
+            display: flex;
+            margin-bottom: 30px;
+        }
+        
+        #studentId {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 5px 0 0 5px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        #studentId:focus {
+            border-color: #3498db;
+        }
+        
+        button {
+            padding: 12px 25px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 0 5px 5px 0;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        .error {
+            color: #e74c3c;
+            padding: 10px;
+            margin-bottom: 20px;
+            background-color: #fadbd8;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        .profile {
+            display: none;
+            margin-top: 20px;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+        
+        .profile-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            margin-right: 20px;
+            object-fit: cover;
+            border: 3px solid #3498db;
+        }
+        
+        .profile-info h2 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .profile-info p {
+            margin-bottom: 5px;
+            color: #7f8c8d;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #3498db;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        
+        .friends-section, .classmates-section {
+            margin-top: 30px;
+        }
+        
+        .section-title {
+            margin-bottom: 15px;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 5px;
+        }
+        
+        .friends-list, .classmates-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .friend-card, .classmate-card {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .friend-avatar, .classmate-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 10px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+<body>
+    <div class="container">
+        <h1>Информация про учеников</h1>
+        
+        <div class="search-container">
+            <input type="text" id="studentId" placeholder="Введите ID ученика">
+            <button onclick="searchStudent()">Найти</button>
+        </div>
+        
+        <div id="error" class="error"></div>
+        
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Загрузка данных...</p>
+        </div>
+        
+        <div id="profile" class="profile">
+            <!-- Здесь будет отображаться информация об ученике -->
+        </div>
+    </div>
+
+    <script async>
+        function searchStudent() {
+            const studentId = document.getElementById('studentId').value.trim();
+            const errorDiv = document.getElementById('error');
+            const profileDiv = document.getElementById('profile');
+            const loadingDiv = document.getElementById('loading');
+            
+            // Сброс предыдущих результатов
+            errorDiv.style.display = 'none';
+            profileDiv.style.display = 'none';
+            
+            // Проверка ввода
+            if (!studentId) {
+                showError('Пожалуйста, введите ID ученика');
+                return;
+            }
+            
+            // Показать индикатор загрузки
+            loadingDiv.style.display = 'block';
+            
+            // Формируем URL для запроса
+            const apiUrl = `https://learn.algoritmika.org/api/v2/community/profile/index?expand=stats,avatars&studentId=${studentId}`;
+            
+            // Выполняем запрос к API
+            fetch(apiUrl)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Ошибка загрузки данных. Проверьте ID ученика.');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // Скрыть индикатор загрузки
+                    loadingDiv.style.display = 'none';
+                    
+                    if (data.status === 'success') {
+                        displayProfile(data.data);
+                    } else {
+                        showError('Не удалось получить данные об ученике');
+                    }
+                })
+                .catch(error => {
+                    loadingDiv.style.display = 'none';
+                    showError(error.message);
+                });
+        }
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+        
+        function displayProfile(student) {
+            const profileDiv = document.getElementById('profile');
+            
+            // Определяем аватар (используем SVG или первый доступный)
+            let avatarHtml = '';
+            if (student.avatars.svgUrl) {
+                avatarHtml = `<img src="${student.avatars.svgUrl}" alt="Аватар" class="avatar">`;
+            } else if (student.avatars.available && student.avatars.available.item.length > 0) {
+                avatarHtml = `<img src="${student.avatars.available.item[0].smallUrl}" alt="Аватар" class="avatar">`;
+            } else {
+                avatarHtml = '<div class="avatar" style="background-color: #ddd; display: flex; align-items: center; justify-content: center;">Нет фото</div>';
+            }
+            
+            // Формируем HTML для профиля
+            profileDiv.innerHTML = `
+                <div class="profile-header">
+                    ${avatarHtml}
+                    <div class="profile-info">
+                        <h2>${student.fullName}</h2>
+                        <p>ID: ${student.id}</p>
+                        <p>Город: ${student.city || 'Не указан'}</p>
+                        <p>Курс: ${student.activeCourse || 'Не указан'}</p>
+                        ${student.about ? `<p>О себе: ${student.about}</p>` : ''}
+                        <p>Обновлено: ${new Date(student.updatedAt).toLocaleString('ru-RU')}</p>
+                    </div>
+                </div>
+                
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-value">${student.stats.totalProjectCount}</div>
+                        <div class="stat-label">Проектов</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${student.stats.totalProjectViews}</div>
+                        <div class="stat-label">Просмотров проектов</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${student.stats.totalProjectLikes}</div>
+                        <div class="stat-label">Лайков проектов</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${student.stats.totalFriends}</div>
+                        <div class="stat-label">Друзей</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${student.stats.totalFollowers}</div>
+                        <div class="stat-label">Подписчиков</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${student.stats.totalFollowing}</div>
+                        <div class="stat-label">Подписок</div>
+                    </div>
+                </div>
+                
+                ${student.friends && student.friends.item && student.friends.item.length > 0 ? `
+                <div class="friends-section">
+                    <h3 class="section-title">Друзья (${student.friends.item.length})</h3>
+                    <div class="friends-list">
+                        ${student.friends.item.map(friend => `
+                            <div class="friend-card">
+                                ${friend.avatar && friend.avatar.svgUrl ? 
+                                    `<img src="${friend.avatar.svgUrl}" alt="${friend.name}" class="friend-avatar">` : 
+                                    '<div class="friend-avatar" style="background-color: #ddd;"></div>'
+                                }
+                                <p>${friend.name}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : ''}
+                
+                ${student.classmates && student.classmates.item && student.classmates.item.length > 0 ? `
+                <div class="classmates-section">
+                    <h3 class="section-title">Одноклассники (${student.classmates.item.length})</h3>
+                    <div class="classmates-list">
+                        ${student.classmates.item.map(classmate => `
+                            <div class="classmate-card">
+                                ${classmate.avatar && classmate.avatar.svgUrl ? 
+                                    `<img src="${classmate.avatar.svgUrl}" alt="${classmate.name}" class="classmate-avatar">` : 
+                                    '<div class="classmate-avatar" style="background-color: #ddd;"></div>'
+                                }
+                                <p>${classmate.name}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : ''}
+            `;
+            
+            profileDiv.style.display = 'block';
+        }
+        
+        // Обработка нажатия Enter в поле ввода
+        document.getElementById('studentId').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchStudent();
+            }
+        });
+    </script>
+</body>
+</html>
